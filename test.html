@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>fixture</title>
+<style>.box { background: url(img/bg.png); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }</style>
+<script src="extract.js"></script>
+<script src="ocr.js"></script>
+<script src="image.js"></script>
+</head>
+<body>
+<!-- A ChatGPT-shaped conversation -->
+<div data-message-author-role="user"><div style="white-space: pre-wrap">Plan an app
+with two lines</div></div>
+<div data-message-author-role="assistant">
+  <div class="markdown">
+    <span class="sr-only">Screen reader note</span>
+    <h3 class="sr-only">Hidden turn label</h3>
+    <p>Cited<a href="https://example.com/src"><svg></svg></a></p>
+    <div style="display: contents"><p>Inside contents wrapper</p></div>
+    <h1>Plan</h1>
+    <p>Use <strong>plain JS</strong> and <a href="https://example.com/a(b)">docs</a> not <a href="javascript:alert(1)">this</a>.</p>
+    <ul><li>one<ul><li>nested</li></ul></li><li>two</li></ul>
+    <pre><div>python<button>Copy code</button></div><code class="language-python">print("hi")
+
+
+
+x = 1</code></pre>
+    <p>Run <code>a`b</code> now.</p>
+    <ol><li>first</li></ol><ol start="2"><li>second &lt;img src=x onerror=alert(1)&gt;</li></ol>
+    <table><tr><th>A</th><th>B</th></tr><tr><td>1 | 2</td><td>3</td></tr></table>
+    <img src="javascript:alert(1)" alt="bad"><img src="https://example.com/x.png" alt="ok" onerror="window.x = 1">
+    <span class="katex"><span class="katex-mathml"><math><annotation encoding="application/x-tex">a^2</annotation></math></span><span class="katex-html" aria-hidden="true">a2</span></span>
+  </div>
+</div>
+<div class="box" onclick="alert(1)"><a href="javascript:alert(1)">x</a><a href="java&#9;script:alert(1)">y</a></div>
+<main id="generic">
+  <h2 class="sr-only">You said: plan my app today</h2>
+  <div><div><span>plan my app<br>today</span></div><div>25 November</div></div>
+  <p>Answer text</p>
+  <h2>Langkah Instalasi</h2>
+  <h3>Instalasi</h3>
+  <div style="display: none">Hidden menu</div>
+  <img alt="ASCII diagram" src="data:image/svg+xml;base64,PHN2Zy8+">
+  <img alt="<b onclick=x>evil" src="data:image/png;base64,AA">
+  <div style="display: none"><pre><code>[A] --> [B]
+ └── c</code></pre></div>
+</main>
+<pre id="result"></pre>
+<script>
+(async () => {
+  const fails = [];
+  const check = (name, ok) => ok || fails.push(name);
+
+  check('unfence markdown', unfence('```markdown\n# A\n```') === '# A');
+  check('unfence keeps code', unfence('```\nx\n```') === '```\nx\n```');
+  // A small limit keeps the test images tiny.
+  MAX_SIDE = 40;
+  const big = Object.assign(document.createElement('canvas'), { width: 80, height: 20 });
+  const size = async url => { const b = await createImageBitmap(await (await fetch(url)).blob()); return b.width + 'x' + b.height; };
+  const shrunk = await toModelImage(big.toDataURL('image/webp'));
+  check('image shrunk to PNG', shrunk.startsWith('data:image/png') && await size(shrunk) === '40x10');
+  check('image cropped', await size(await toModelImage(big.toDataURL(), { x: 10, y: 5, w: 30, h: 10 })) === '30x10');
+  const smallJpeg = Object.assign(document.createElement('canvas'), { width: 30, height: 30 }).toDataURL('image/jpeg');
+  check('small jpeg untouched', await toModelImage(smallJpeg) === smallJpeg);
+  check('big jpeg stays jpeg', (await toModelImage(big.toDataURL('image/jpeg'))).startsWith('data:image/jpeg'));
+  const blobUrl = URL.createObjectURL(await (await fetch(smallJpeg)).blob());
+  check('url becomes data url', (await toModelImage(blobUrl)).startsWith('data:image/jpeg;base64,'));
+  check('hostPattern', hostPattern('https://cdn.test:8443/a/b.png?x=1') === 'https://cdn.test/*');
+
+  const view = document.createElement('div');
+  renderMarkdown([
+    '# Invoice #12', 'Line one', 'line **two** and _it_ and snake_case_name', '',
+    '| Item | Qty \\| x |', '|---|:-:|', '| Apel | `2` |', '',
+    '- a', '  - b', '3. c', '', '```js', '<b>x</b>', '```', '> quoted', '---',
+    '[ok](https://example.com/p) [bad](javascript:alert(1)) <img src=x onerror=alert(1)>',
+  ].join('\n'), view);
+  const rendered = view.innerHTML;
+  check('md heading', rendered.startsWith('<h1>Invoice #12</h1>'));
+  check('md line breaks', rendered.includes('<p>Line one<br>line <strong>two</strong> and <em>it</em> and snake_case_name</p>'));
+  check('md table', rendered.includes('<tr><th>Item</th><th>Qty | x</th></tr><tr><td>Apel</td><td><code>2</code></td></tr>'));
+  check('md lists', /<ul><li>a<\/li><li style="margin-left: 1em;">b<\/li><\/ul><ol start="3"><li>c<\/li><\/ol>/.test(rendered));
+  check('md code stays text', rendered.includes('<pre><code>&lt;b&gt;x&lt;/b&gt;</code></pre>'));
+  check('md quote and rule', rendered.includes('<blockquote><p>quoted</p></blockquote><hr>'));
+  check('md safe link', rendered.includes('<a href="https://example.com/p" target="_blank" rel="noopener noreferrer">ok</a>'));
+  check('md no live html', !view.querySelector('img, [onerror]') && !/href="javascript/i.test(rendered) && rendered.includes('[bad](javascript:alert(1)) &lt;img'));
+  const bare = document.createElement('div');
+  renderMarkdown('**Item** | **Qty**\n--- | ---\nApel | 2', bare); // table shape gh/gpt-4.1 returned
+  check('md table without outer pipes', bare.innerHTML === '<table><tr><th><strong>Item</strong></th><th><strong>Qty</strong></th></tr><tr><td>Apel</td><td>2</td></tr></table>');
+
+  const doc = conversationDoc('My plan', 'chatgpt.com');
+  const out = toMarkdown(doc.body);
+  check('title', out.startsWith('# My plan\n'));
+  check('roles', out.includes('## You') && out.includes('## ChatGPT'));
+  check('prompt line breaks', out.includes('Plan an app  \nwith two lines'));
+  check('sr-only dropped', !out.includes('Screen reader note'));
+  check('sr-only heading kept', out.includes('##### Hidden turn label'));
+  check('icon-only link labeled', out.includes('Cited[↗](https://example.com/src)'));
+  check('display:contents kept', out.includes('Inside contents wrapper'));
+  check('heading shifted', out.includes('\n### Plan\n'));
+  check('bold', out.includes('**plain JS**'));
+  check('link parens escaped', out.includes('[docs](https://example.com/a%28b%29)'));
+  check('javascript: link dropped', !out.includes('javascript:') && out.includes(' not this.'));
+  check('nested list', out.includes('- one\n\n  - nested\n- two'));
+  check('code fence', out.includes('```python\nprint("hi")\n\n\n\nx = 1\n```') && !out.includes('Copy code'));
+  check('ol start kept', out.includes('1. first') && out.includes('2. second') && /<ol start="2">/.test(doc.body.innerHTML));
+  check('text < escaped', out.includes('second \\<img src=x onerror=alert(1)>') && !out.includes(' <img'));
+  check('table', out.includes('| A | B |\n| --- | --- |\n| 1 \\| 2 | 3 |'));
+  check('images', out.includes('![ok](https://example.com/x.png)') && !out.includes('![bad]'));
+  check('math', out.includes('$a^2$') && !out.includes('a2'));
+  check('pdf html has no handlers', [...doc.body.querySelectorAll('*')].every(e =>
+    [...e.attributes].every(a => ['href', 'src', 'alt', 'class', 'start'].includes(a.name) && !/javascript:/i.test(a.value))));
+
+  check('inline code with backtick', out.includes('Run `` a`b `` now.'));
+  const generic = toMarkdown(conversationDoc('G', 'example.com').body);
+  check('repeated prompt dropped', generic.includes('### You said: plan my app today\n\n25 November') && !generic.includes('plan my app  \ntoday'));
+  check('sub-heading kept', generic.includes('### Langkah Instalasi\n\n#### Instalasi'));
+  check('collapsed code kept', generic.includes('```\n[A] --> [B]\n └── c\n```'));
+  check('data: image labeled in md', generic.includes('_[image: ASCII diagram]_') && !generic.includes('base64'));
+  check('alt text escaped', generic.includes('_[image: \\<b onclick=x>evil]_') && !generic.includes(' <b'));
+  check('display:none dropped', !generic.includes('Hidden menu'));
+  check('fileName', fileName('..a/b:c*?"<>|  d. ') === `a b c d ${new Date().toLocaleDateString('sv')}`);
+  check('fileName empty', fileName('///').startsWith('page '));
+  check('rebase', rebase('a{b:url(x.png)} c{d:url("data:image/png;base64,AA")}', 'https://cdn.test/css/s.css')
+    === 'a{b:url("https://cdn.test/css/x.png")} c{d:url("data:image/png;base64,AA")}');
+
+  document.head.appendChild(document.createElement('style')).textContent = '.z::after { content: "</style><script>alert(1)<\/script>"; }';
+  const html = await snapshotHTML();
+  const saved = new DOMParser().parseFromString(html, 'text/html');
+  check('csp', saved.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content.includes("script-src 'none'"));
+  check('base', saved.querySelector('base')?.href === location.href);
+  check('no scripts', !saved.querySelector('script'));
+  check('no handlers', !saved.querySelector('[onclick], [onerror]') && !/href="java\s*script:/i.test(html));
+  check('style kept', html.includes('.box { background: url("img/bg.png"); }'));
+  check('style not closed early', saved.querySelectorAll('style').length === document.querySelectorAll('style').length);
+
+  document.getElementById('result').textContent = fails.length ? 'FAIL: ' + fails.join(', ') + '\n\n' + out : 'PASS';
+})().catch(e => (document.getElementById('result').textContent = 'FAIL: ' + e.stack));
+</script>
+</body>
+</html>

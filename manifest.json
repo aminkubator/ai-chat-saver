@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "AI Chat Saver",
+  "version": "0.3.0",
+  "description": "Simpan halaman web, terutama percakapan AI, sebagai HTML, Markdown atau PDF, dan ambil teks terstruktur dari gambar (OCR via 9router), serta simpan video lewat klik kanan (yt-dlp).",
+  "minimum_chrome_version": "105",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "contextMenus",
+    "nativeMessaging"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Simpan halaman"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+S"
+      }
+    }
+  },
+  "host_permissions": [
+    "http://127.0.0.1:20128/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ]
+}

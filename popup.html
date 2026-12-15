@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>AI Chat Saver</title>
+<style>
+  body { width: 210px; margin: 12px; font: 14px system-ui, sans-serif; }
+  button { display: block; width: 100%; margin: 0 0 8px; padding: 8px; cursor: pointer; }
+  #status { min-height: 1em; margin: 0; font-size: 12px; color: #b00020; }
+  summary { cursor: pointer; margin-bottom: 4px; }
+  label { display: block; margin: 6px 0 2px; font-size: 12px; }
+  input { box-sizing: border-box; width: 100%; padding: 4px; }
+</style>
+</head>
+<body>
+<button data-fmt="html">Simpan HTML (halaman utuh)</button>
+<button data-fmt="md">Simpan Markdown</button>
+<button data-fmt="pdf">Simpan PDF</button>
+<p id="status" role="status"></p>
+<details>
+  <summary>Pengaturan OCR</summary>
+  <label for="model">Model 9router</label>
+  <input id="model" placeholder="gh/gpt-4.1 (bawaan)" spellcheck="false">
+  <label for="key">API key 9router</label>
+  <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-… dari dashboard 9router">
+</details>
+<script src="popup.js"></script>
+</body>
+</html>
